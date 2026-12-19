@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Club Herbalife | Administración</title>
+<style>
+:root{--bg:#f4f6f2;--paper:#fff;--ink:#17221a;--muted:#718075;--green:#315b3d;--green2:#477451;--line:#e3e9e1;--red:#a63c35;--amber:#9b6a19}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:-.015em}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}.side{background:#19291e;color:#edf4ed;padding:26px 17px;position:sticky;top:0;height:100vh}.brand{font-weight:800;font-size:16px;letter-spacing:-.04em;padding:6px 10px 28px}.brand small{display:block;color:#a8bbaa;font-weight:500;font-size:11px;margin-top:5px;letter-spacing:0}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#c5d2c6;text-align:left;padding:12px 13px;border-radius:7px;font-weight:600}.nav button.active,.nav button:hover{background:#304a36;color:#fff}.sidefoot{position:absolute;bottom:22px;left:27px;color:#9fb2a1;font-size:11px}.main{padding:28px clamp(18px,4vw,48px);max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{color:var(--green2);font-size:11px;text-transform:uppercase;letter-spacing:.15em;font-weight:800}.top h1{font-size:30px;letter-spacing:-.06em;margin:6px 0}.muted{color:var(--muted)}.btn{border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:7px;font-weight:700;color:var(--ink)}.btn.primary{background:var(--green);color:white;border-color:var(--green)}.btn.danger{color:var(--red)}.btn.small{padding:7px 10px;font-size:12px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}.card,.panel{background:var(--paper);border:1px solid var(--line);padding:18px;border-radius:10px}.metric{font-size:27px;font-weight:800;letter-spacing:-.06em;margin:9px 0 4px}.metriclabel{font-size:12px;color:var(--muted);font-weight:650}.panel{margin:14px 0}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.panelhead h2{font-size:17px;margin:0;letter-spacing:-.04em}.grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:750;background:#fafbf9}td strong{font-size:13px}.tag{display:inline-block;padding:5px 7px;background:#edf4ed;color:#315b3d;font-size:10px;font-weight:800;border-radius:4px}.tag.warn{background:#fff3dd;color:var(--amber)}.tag.bad{background:#fae9e7;color:var(--red)}.progress{height:8px;background:#e9eee8;border-radius:10px;overflow:hidden}.progress span{display:block;height:100%;background:var(--green2)}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.field label{display:block;font-size:11px;font-weight:800;color:#526156;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;border:1px solid #dce4db;background:#fff;padding:10px;border-radius:6px;outline:none}.field textarea{min-height:70px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}.notice{background:#eef4ed;border-left:3px solid var(--green2);padding:12px 14px;color:#4e6252;font-size:12px;line-height:1.55;margin:14px 0}.empty{padding:25px;text-align:center;color:var(--muted)}.recipeitem{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;font-size:12px}.right{display:flex;gap:8px;align-items:center}.modal{position:fixed;inset:0;background:#10201688;display:none;align-items:center;justify-content:center;padding:15px;z-index:5}.modal.open{display:flex}.dialog{background:white;width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:10px;padding:22px}.dialog h2{margin:0 0 18px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c3022;color:white;padding:11px 16px;border-radius:6px;display:none;z-index:10}.toast.show{display:block}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{height:auto;position:relative;padding:14px}.brand{padding:5px 8px 13px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap}.sidefoot{display:none}.main{padding:20px}.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media(max-width:520px){.cards{grid-template-columns:1fr 1fr}.metric{font-size:22px}.top h1{font-size:24px}.formgrid{grid-template-columns:1fr}}
+</style>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+</head>
+<body>
+<div id="loginGate" style="position:fixed;inset:0;background:#f4f6f2;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px">
+ <form id="loginForm" style="background:#fff;border:1px solid #e3e9e1;border-radius:12px;padding:26px;width:min(420px,100%);box-shadow:0 12px 40px #17221a12">
+  <div class="eyebrow">Club Herbalife Orizaba</div><h2 style="margin:8px 0 6px">Acceso de administración</h2><p class="muted" style="font-size:13px;line-height:1.5">Inicia sesión con la cuenta administradora que creaste en Supabase.</p>
+  <div class="field" style="margin:16px 0"><label>Correo electrónico</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+  <div class="field" style="margin:16px 0"><label>Contraseña</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+  <button class="btn primary" id="loginButton" type="submit" style="width:100%">Iniciar sesión</button><p id="loginMessage" class="muted" style="font-size:12px;line-height:1.5;margin-bottom:0"></p>
+ </form>
+</div>
+<div class="shell" id="adminShell" style="display:none">
+<aside class="side"><div class="brand">CLUB HERBALIFE<small>ORIZABA · ADMINISTRACIÓN</small></div>
+<nav class="nav" id="nav">
+<button class="active" data-page="dashboard">Resumen</button><button data-page="inventory">Inventario</button><button data-page="recipes">Recetas</button><button data-page="sales">Ventas</button><button data-page="orders">Pedidos web</button><button data-page="catalog">Catálogo web</button><button data-page="goals">Metas</button>
+</nav><div class="sidefoot">Pedidos web · Conectado a Supabase</div></aside>
+<main class="main">
+<header class="top"><div><div class="eyebrow">Centro de control</div><h1 id="pageTitle">Resumen del negocio</h1><div class="muted" id="today"></div></div><div class="right"><button class="btn" onclick="loadClubData().then(()=>toast('Datos actualizados')).catch(e=>toast(e.message))">Actualizar datos</button><button class="btn" onclick="exportData()">Exportar respaldo</button></div></header>
+<section id="dashboard" class="page">
+<div class="cards" id="metrics"></div>
+<div class="grid2"><div class="panel"><div class="panelhead"><h2>Ventas de hoy</h2><span class="tag">Físicas + web</span></div><div id="todaySales"></div></div>
+<div class="panel"><div class="panelhead"><h2>Meta diaria</h2><button class="btn small" onclick="go('goals')">Editar</button></div><div id="goalSummary"></div></div></div>
+<div class="panel"><div class="panelhead"><h2>Productos que necesitan reposición</h2><button class="btn small" onclick="go('inventory')">Ver inventario</button></div><div id="lowStock"></div></div>
+</section>
+<section id="inventory" class="page hidden">
+<div class="notice">Registra insumos en gramos o mililitros y productos individuales en piezas. Los envases abiertos se controlan por contenido restante; los envases cerrados se pueden vender completos.</div>
+<div class="panel"><div class="panelhead"><h2>Inventario</h2><button class="btn primary" onclick="openItem()">+ Añadir producto o insumo</button></div><div class="tablewrap"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Existencia</th><th>Mínimo</th><th>Costo</th><th>Estado</th><th></th></tr></thead><tbody id="inventoryRows"></tbody></table></div></div>
+</section>
+<section id="recipes" class="page hidden">
+<div class="notice">Define cuántos gramos o mililitros utiliza cada receta. Al registrar una bebida vendida, se descontarán automáticamente sus ingredientes.</div>
+<div class="panel"><div class="panelhead"><h2>Recetas y combinaciones</h2><button class="btn primary" onclick="openRecipe()">+ Crear receta</button></div><div id="recipeRows"></div></div>
+</section>
+<section id="sales" class="page hidden">
+<div class="panel"><div class="panelhead"><h2>Registrar venta física</h2><span class="tag">Punto de venta</span></div>
+<div class="formgrid"><div class="field"><label>Producto o receta</label><select id="saleProduct"></select></div><div class="field"><label>Cantidad</label><input id="saleQty" type="number" min="1" value="1"></div><div class="field"><label>Tipo de venta</label><select id="saleType"><option value="physical">Física</option><option value="online">Web (registro manual)</option></select></div><div class="field"><label>Forma de pago</label><select id="salePay"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select></div></div>
+<div class="actions"><button class="btn primary" onclick="registerSale()">Registrar venta y descontar inventario</button></div></div>
+<div class="panel"><div class="panelhead"><h2>Historial de ventas</h2><button class="btn small" onclick="renderSales()">Actualizar</button></div><div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Origen</th><th>Concepto</th><th>Total</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
+</section>
+<section id="orders" class="page hidden">
+<div class="notice">Aquí aparecen los pedidos enviados desde la página pública. Usa «Actualizar datos» para consultar los pedidos más recientes.</div>
+<div class="panel"><div class="panelhead"><h2>Pedidos recibidos</h2></div><div class="tablewrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Detalle</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="orderRows"></tbody></table></div></div>
+</section>
+<section id="catalog" class="page hidden">
+<div class="notice">Este catálogo se lee directamente desde Supabase. Los cambios se habilitarán después de comprobar la conexión y los permisos.</div>
+<div class="panel"><div class="panelhead"><h2>Productos del menú</h2><button class="btn primary" onclick="openCatalog()">+ Añadir al menú</button></div><div class="tablewrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Visible</th><th></th></tr></thead><tbody id="catalogRows"></tbody></table></div></div>
+</section>
+<section id="goals" class="page hidden">
+<div class="panel"><div class="panelhead"><h2>Objetivo de ventas</h2></div><div class="formgrid"><div class="field"><label>Meta diaria ($ MXN)</label><input type="number" id="dailyGoal" min="0"></div><div class="field"><label>Meta mensual ($ MXN)</label><input type="number" id="monthlyGoal" min="0"></div></div><div class="actions"><button class="btn primary" onclick="saveGoals()">Guardar metas</button></div></div><div class="panel" id="goalDetails"></div>
+</section>
+</main></div>
+<div class="modal" id="modal"><div class="dialog"><div class="panelhead"><h2 id="modalTitle">Añadir</h2><button class="btn" onclick="closeModal()">Cerrar</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
+<script>
+const { createClient } = supabase;
+let client=null;
+let db={items:[],recipes:[],catalog:[],sales:[],orders:[],dailyGoal:0,monthlyGoal:0};
+const $=id=>document.getElementById(id);
+function money(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function dateKey(){return new Date().toLocaleDateString('en-CA')}
+function toast(s){let t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function v(id){return $(id)?.value??''}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('pageTitle').textContent=({dashboard:'Resumen del negocio',inventory:'Inventario',recipes:'Recetas y combinaciones',sales:'Registro de ventas',orders:'Pedidos de la página',catalog:'Catálogo de clientes',goals:'Metas de ventas'})[page]}
+$('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
+function todayTotal(){return db.sales.filter(s=>String(s.date).slice(0,10)===dateKey()).reduce((a,s)=>a+Number(s.total||0),0)}
+function renderDashboard(){let total=todayTotal(),goal=Number(db.dailyGoal||0),pct=goal?Math.min(100,total/goal*100):0;$('metrics').innerHTML=[['Ventas de hoy',money(total),'Ventas registradas'],['Transacciones',db.sales.filter(s=>String(s.date).slice(0,10)===dateKey()).length,'Registros del día'],['Pedidos pendientes',db.orders.filter(o=>!['Entregado','Cancelado'].includes(o.status)).length,'Por preparar o entregar'],['Productos por resurtir',db.items.filter(i=>i.stock<=i.min).length,'En mínimo o por debajo']].map(x=>`<div class="card"><div class="metriclabel">${x[0]}</div><div class="metric">${x[1]}</div><div class="muted" style="font-size:11px">${x[2]}</div></div>`).join('');$('todaySales').innerHTML=`<div class="metric">${money(total)}</div><div class="muted">Total registrado hoy</div>`;$('goalSummary').innerHTML=`<div class="metric">${Math.round(pct)}%</div><div class="progress"><span style="width:${pct}%"></span></div><p class="muted">Meta ${money(goal)} · Faltan ${money(Math.max(0,goal-total))}</p>`;let low=db.items.filter(i=>i.stock<=i.min);$('lowStock').innerHTML=low.length?low.map(i=>`<div class="recipeitem"><b>${esc(i.name)}</b><span class="tag warn">${i.stock} ${esc(i.unit)} · mínimo ${i.min}</span></div>`).join(''):'<div class="empty">No hay alertas de inventario.</div>'}
+function renderInventory(){$('inventoryRows').innerHTML=db.items.map(i=>`<tr><td><strong>${esc(i.name)}</strong><br><span class="muted">${i.closed||0} envases cerrados · ${i.pack||0} ${esc(i.unit)}/envase</span></td><td>${esc(i.kind)}</td><td>${i.stock} ${esc(i.unit)}</td><td>${i.min} ${esc(i.unit)}</td><td>${money(i.cost)}</td><td>${i.stock<=i.min?'<span class="tag warn">Resurtir</span>':'<span class="tag">Disponible</span>'}</td><td>—</td></tr>`).join('')||'<tr><td colspan="7">No hay insumos registrados.</td></tr>'}
+function recipeCost(r){return r.ingredients.reduce((sum,x)=>{let i=db.items.find(z=>z.id===x.itemId);return sum+(i&&i.pack?i.cost/i.pack*x.qty:0)},0)}
+function renderRecipes(){$('recipeRows').innerHTML=db.recipes.length?db.recipes.map(r=>`<div class="panel"><div class="panelhead"><div><b>${esc(r.name)}</b><div class="muted">${money(r.price)} ${r.active?'':'· Inactiva'}</div></div></div>${r.ingredients.map(x=>{let i=db.items.find(z=>z.id===x.itemId);return `<div class="recipeitem"><span>${esc(i?.name||'Ingrediente')}</span><b>${x.qty} ${esc(i?.unit||'')}</b></div>`}).join('')}<div class="muted" style="margin-top:9px;font-size:11px">Costo estimado: ${money(recipeCost(r))} · Margen bruto: ${money(r.price-recipeCost(r))}</div></div>`).join(''):'<div class="empty">Todavía no hay recetas.</div>'}
+function renderSales(){$('saleProduct').innerHTML=db.catalog.filter(c=>c.visible).map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`).join('');$('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td>${esc(String(s.date||'').slice(0,10))}</td><td>${s.type==='physical'?'Física':'Web'}</td><td>${esc(s.name||'Venta')} × ${s.qty||1}</td><td><b>${money(s.total)}</b></td></tr>`).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>'}
+function renderOrders(){$('orderRows').innerHTML=db.orders.map(o=>`<tr><td>#${String(o.id).slice(-5)}</td><td>${esc(o.customer)}<br><span class="muted">${esc(String(o.created_at||'').replace('T',' ').slice(0,16))}</span></td><td>${esc(o.detail||'Ver partidas')}<br><span class="muted">${esc(o.notes||'')}</span></td><td>${money(o.total)}</td><td><span class="tag">${esc(o.status)}</span></td><td>Pedido web</td></tr>`).join('')||'<tr><td colspan="6">No hay pedidos todavía.</td></tr>'}
+function renderCatalog(){$('catalogRows').innerHTML=db.catalog.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${money(c.price)}</td><td>${c.visible?'Sí':'No'}</td><td>—</td></tr>`).join('')||'<tr><td colspan="5">No hay productos en el catálogo.</td></tr>'}
+function renderGoals(){$('dailyGoal').value=db.dailyGoal;$('monthlyGoal').value=db.monthlyGoal;let total=db.sales.filter(s=>String(s.date).slice(0,7)===dateKey().slice(0,7)).reduce((a,s)=>a+Number(s.total||0),0);$('goalDetails').innerHTML=`<h2>Avance mensual</h2><div class="metric">${money(total)} / ${money(db.monthlyGoal)}</div><div class="progress"><span style="width:${db.monthlyGoal?Math.min(100,total/db.monthlyGoal*100):0}%"></span></div><p class="muted">Faltan ${money(Math.max(0,db.monthlyGoal-total))} para la meta mensual.</p>`}
+function renderAll(){renderDashboard();renderInventory();renderRecipes();renderSales();renderOrders();renderCatalog();renderGoals()}
+async function loadClubData(){
+ const names=['inventory_items','recipes','recipe_ingredients','catalog_products','sales','sale_lines','orders','order_lines','sales_goals'];
+ const results=await Promise.all(names.map(t=>client.from(t).select('*')));
+ for(let i=0;i<results.length;i++)if(results[i].error)throw new Error(`No se pudo leer ${names[i]}: ${results[i].error.message}`);
+ const [items,recipes,ingredients,catalog,sales,saleLines,orders,orderLines,goals]=results.map(r=>r.data||[]);
+ db.items=items.map(i=>({id:i.id,name:i.name,kind:i.item_type,unit:i.unit,stock:Number(i.stock||0),min:Number(i.minimum_stock||0),cost:Number(i.cost_per_unit||0),pack:Number(i.package_quantity||0),closed:Number(i.closed_packages||0)}));
+ db.recipes=recipes.map(r=>({id:r.id,name:r.name,description:r.description,price:Number(r.sale_price||0),active:r.active,ingredients:ingredients.filter(x=>x.recipe_id===r.id).map(x=>({itemId:x.inventory_item_id,qty:Number(x.quantity||0)}))}));
+ db.catalog=catalog.map(c=>({id:c.id,name:c.name,category:c.category,price:Number(c.price||0),visible:!!c.visible,recipeId:c.recipe_id,itemId:c.inventory_item_id}));
+ const catById=new Map(catalog.map(c=>[c.id,c]));
+ db.sales=sales.map(s=>{const lines=saleLines.filter(l=>l.sale_id===s.id);return {id:s.id,date:s.sale_date,type:s.sale_type,pay:s.payment_method,total:Number(s.total||0),qty:lines.reduce((a,l)=>a+Number(l.quantity||0),0),name:lines.map(l=>catById.get(l.product_id)?.name||'Producto').join(', ')||'Venta',notes:s.notes}});
+ db.orders=orders.map(o=>{const lines=orderLines.filter(l=>l.order_id===o.id);return {id:o.id,customer:o.customer_name,status:o.status,total:Number(o.total||0),notes:o.notes,created_at:o.created_at,detail:lines.map(l=>`${l.quantity} × ${catById.get(l.product_id)?.name||'Producto'}`).join(', ')}});
+ const goal=goals.sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)))[0];db.dailyGoal=goal&&goal.period==='daily'?Number(goal.target_amount||0):0;db.monthlyGoal=goal&&goal.period==='monthly'?Number(goal.target_amount||0):0;
+ renderAll();
+}
+async function enterAdmin(session){$('loginMessage').textContent='Verificando permisos de administrador…';const {data,isError,error}=await client.rpc('is_club_admin');if(error||data!==true){await client.auth.signOut();throw new Error('La cuenta inició sesión, pero no aparece autorizada como administradora. Revisa que su UID esté en admin_users.')}await loadClubData();$('loginGate').style.display='none';$('adminShell').style.display='grid';$('today').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}
+async function init(){
+ if(!window.CLUB_SUPABASE_URL||window.CLUB_SUPABASE_URL.includes('PEGA_AQUI')||!window.CLUB_SUPABASE_PUBLISHABLE_KEY||window.CLUB_SUPABASE_PUBLISHABLE_KEY.includes('PEGA_AQUI')){$('loginMessage').textContent='Primero configura supabase-config.js con la URL del proyecto y la clave Publishable.';return;}
+ if(!window.supabase){$('loginMessage').textContent='No se pudo cargar la biblioteca de Supabase. Revisa tu conexión a internet.';return;}
+ client=createClient(window.CLUB_SUPABASE_URL,window.CLUB_SUPABASE_PUBLISHABLE_KEY);
+ const {data:{session}}=await client.auth.getSession();if(session){try{await enterAdmin(session)}catch(e){$('loginMessage').textContent=e.message}}
+ client.auth.onAuthStateChange((_event,session)=>{if(!session){$('adminShell').style.display='none';$('loginGate').style.display='flex'}});
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Conectando…';try{const {data,error}=await client.auth.signInWithPassword({email:v('loginEmail'),password:v('loginPassword')});if(error)throw error;await enterAdmin(data.session)}catch(err){$('loginMessage').textContent=err.message||'No se pudo iniciar sesión.'}finally{$('loginButton').disabled=false}});
+// Esta primera conexión es de consulta: no modifica datos de la base todavía.
+function readOnly(){toast('La conexión está en modo de consulta; habilitaremos las modificaciones después de probarla.')}
+function openModal(){readOnly()}function closeModal(){}function openItem(){readOnly()}function adjustItem(){readOnly()}function openRecipe(){readOnly()}function addRecipe(){readOnly()}function deleteRecipe(){readOnly()}function registerSale(){readOnly()}function sampleOrder(){readOnly()}function orderStatus(){readOnly()}function openCatalog(){readOnly()}function addCatalog(){readOnly()}function toggleCatalog(){readOnly()}function editPrice(){readOnly()}function saveGoals(){readOnly()}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-club-herbalife.json';a.click();URL.revokeObjectURL(a.href)}
+init();
+</script></body></html>
