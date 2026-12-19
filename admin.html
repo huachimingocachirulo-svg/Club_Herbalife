@@ -510,27 +510,7 @@ async function adjustItem(id){
   };
 }
 
-    const signedQuantity=type==='entry'?quantity:-quantity;
-    const fullReason=
-      (type==='entry'?'Entrada: ':type==='exit'?'Salida: ':'Desperdicio: ')
-      +reason;
-
-    const {error}=await client.rpc('adjust_inventory',{
-      p_item_id:id,
-      p_quantity_change:signedQuantity,
-      p_reason:fullReason
-    });
-
-    if(error){
-      toast('Error: '+error.message);
-      return;
-    }
-
-    toast('Movimiento registrado correctamente.');
-
-    try{
-      await loadClubData();
-      await adjustItem(id);
+  
     }catch(err){
       toast('Movimiento guardado, pero hubo un error al actualizar: '+err.message);
     }
