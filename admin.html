@@ -107,7 +107,84 @@ function renderInventory(){
 function recipeCost(r){return r.ingredients.reduce((sum,x)=>{let i=db.items.find(z=>z.id===x.itemId);return sum+(i&&i.pack?i.cost/i.pack*x.qty:0)},0)}
 function renderRecipes(){$('recipeRows').innerHTML=db.recipes.length?db.recipes.map(r=>`<div class="panel"><div class="panelhead"><div><b>${esc(r.name)}</b><div class="muted">${money(r.price)} ${r.active?'':'· Inactiva'}</div></div></div>${r.ingredients.map(x=>{let i=db.items.find(z=>z.id===x.itemId);return `<div class="recipeitem"><span>${esc(i?.name||'Ingrediente')}</span><b>${x.qty} ${esc(i?.unit||'')}</b></div>`}).join('')}<div class="muted" style="margin-top:9px;font-size:11px">Costo estimado: ${money(recipeCost(r))} · Margen bruto: ${money(r.price-recipeCost(r))}</div></div>`).join(''):'<div class="empty">Todavía no hay recetas.</div>'}
 function renderSales(){$('saleProduct').innerHTML=db.catalog.filter(c=>c.visible).map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`).join('');$('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td>${esc(String(s.date||'').slice(0,10))}</td><td>${s.type==='physical'?'Física':'Web'}</td><td>${esc(s.name||'Venta')} × ${s.qty||1}</td><td><b>${money(s.total)}</b></td></tr>`).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>'}
-function renderOrders(){$('orderRows').innerHTML=db.orders.map(o=>`<tr><td>#${String(o.id).slice(-5)}</td><td>${esc(o.customer)}<br><span class="muted">${esc(String(o.created_at||'').replace('T',' ').slice(0,16))}</span></td><td>${esc(o.detail||'Ver partidas')}<br><span class="muted">${esc(o.notes||'')}</span></td><td>${money(o.total)}</td><td><span class="tag">${esc(o.status)}</span></td><td>Pedido web</td></tr>`).join('')||'<tr><td colspan="6">No hay pedidos todavía.</td></tr>'}
+async function changeOrderStatus(id,status){
+  const allowed=['Confirmado','Preparando','Listo','Entregado','Cancelado'];
+
+  if(!allowed.includes(status))return;
+
+  const labels={
+    Confirmado:'confirmar',
+    Preparando:'marcar como en preparación',
+    Listo:'marcar como listo',
+    Entregado:'marcar como entregado',
+    Cancelado:'cancelar'
+  };
+
+  if(!confirm(`¿Quieres ${labels[status]} este pedido?`))return;
+
+  try{
+    const {data,error}=await client
+      .from('orders')
+      .update({status:status})
+      .eq('id',id)
+      .select('id')
+      .single();
+
+    if(error)throw error;
+    if(!data)throw new Error('No se encontró el pedido.');
+
+    await loadClubData();
+    toast('Estado del pedido actualizado.');
+
+  }catch(err){
+    toast('Error al actualizar pedido: '+err.message);
+  }
+}
+
+function renderOrders(){
+  $('orderRows').innerHTML=db.orders.map(o=>{
+    let actions='';
+
+    if(o.status==='Pendiente'){
+      actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Confirmado')">Confirmar</button> `;
+    }
+
+    if(o.status==='Confirmado'){
+      actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Preparando')">Preparar</button> `;
+    }
+
+    if(o.status==='Preparando'){
+      actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Listo')">Marcar listo</button> `;
+    }
+
+    if(o.status==='Listo'){
+      actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Entregado')">Entregar</button> `;
+    }
+
+    if(!['Entregado','Cancelado'].includes(o.status)){
+      actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Cancelado')">Cancelar</button>`;
+    }
+
+    return `
+      <tr>
+        <td>#${String(o.id).slice(-5)}</td>
+        <td>
+          ${esc(o.customer)}
+          <br>
+          <span class="muted">${esc(String(o.created_at||'').replace('T',' ').slice(0,16))}</span>
+        </td>
+        <td>
+          ${esc(o.detail||'Ver partidas')}
+          <br>
+          <span class="muted">${esc(o.notes||'')}</span>
+        </td>
+        <td>${money(o.total)}</td>
+        <td><span class="tag">${esc(o.status)}</span></td>
+        <td>${actions||'—'}</td>
+      </tr>
+    `;
+  }).join('')||'<tr><td colspan="6">No hay pedidos todavía.</td></tr>';
+}
 function renderCatalog(){$('catalogRows').innerHTML=db.catalog.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${money(c.price)}</td><td>${c.visible?'Sí':'No'}</td><td>—</td></tr>`).join('')||'<tr><td colspan="5">No hay productos en el catálogo.</td></tr>'}
 function renderGoals(){$('dailyGoal').value=db.dailyGoal;$('monthlyGoal').value=db.monthlyGoal;let total=db.sales.filter(s=>String(s.date).slice(0,7)===dateKey().slice(0,7)).reduce((a,s)=>a+Number(s.total||0),0);$('goalDetails').innerHTML=`<h2>Avance mensual</h2><div class="metric">${money(total)} / ${money(db.monthlyGoal)}</div><div class="progress"><span style="width:${db.monthlyGoal?Math.min(100,total/db.monthlyGoal*100):0}%"></span></div><p class="muted">Faltan ${money(Math.max(0,db.monthlyGoal-total))} para la meta mensual.</p>`}
 function renderAll(){renderDashboard();renderInventory();renderRecipes();renderSales();renderOrders();renderCatalog();renderGoals()}
