@@ -76,13 +76,34 @@ $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]'
 function todayTotal(){return db.sales.filter(s=>String(s.date).slice(0,10)===dateKey()).reduce((a,s)=>a+Number(s.total||0),0)}
 function renderDashboard(){let total=todayTotal(),goal=Number(db.dailyGoal||0),pct=goal?Math.min(100,total/goal*100):0;$('metrics').innerHTML=[['Ventas de hoy',money(total),'Ventas registradas'],['Transacciones',db.sales.filter(s=>String(s.date).slice(0,10)===dateKey()).length,'Registros del día'],['Pedidos pendientes',db.orders.filter(o=>!['Entregado','Cancelado'].includes(o.status)).length,'Por preparar o entregar'],['Productos por resurtir',db.items.filter(i=>i.stock<=i.min).length,'En mínimo o por debajo']].map(x=>`<div class="card"><div class="metriclabel">${x[0]}</div><div class="metric">${x[1]}</div><div class="muted" style="font-size:11px">${x[2]}</div></div>`).join('');$('todaySales').innerHTML=`<div class="metric">${money(total)}</div><div class="muted">Total registrado hoy</div>`;$('goalSummary').innerHTML=`<div class="metric">${Math.round(pct)}%</div><div class="progress"><span style="width:${pct}%"></span></div><p class="muted">Meta ${money(goal)} · Faltan ${money(Math.max(0,goal-total))}</p>`;let low=db.items.filter(i=>i.stock<=i.min);$('lowStock').innerHTML=low.length?low.map(i=>`<div class="recipeitem"><b>${esc(i.name)}</b><span class="tag warn">${i.stock} ${esc(i.unit)} · mínimo ${i.min}</span></div>`).join(''):'<div class="empty">No hay alertas de inventario.</div>'}
 
-<button class="btn" onclick="editItem('${i.id}')">
-  Editar
-</button>
-
-<button class="btn" onclick="adjustItem('${i.id}')">
-  Ajustar / Historial
-</button>
+function renderInventory(){
+  $('inventoryRows').innerHTML=db.items.map(i=>`
+    <tr>
+      <td>
+        <strong>${esc(i.name)}</strong><br>
+        <span class="muted">
+          ${i.closed||0} envases cerrados ·
+          ${i.pack||0} ${esc(i.unit)}/envase
+        </span>
+      </td>
+      <td>${esc(i.kind==='ingredient'?'Insumo':'Producto terminado')}</td>
+      <td>${i.stock} ${esc(i.unit)}</td>
+      <td>${i.min} ${esc(i.unit)}</td>
+      <td>${money(i.cost)}</td>
+      <td>${i.stock<=i.min
+        ?'<span class="tag warn">Resurtir</span>'
+        :'<span class="tag">Disponible</span>'}</td>
+      <td>
+        <button class="btn" onclick="editItem('${i.id}')">
+          Editar
+        </button>
+        <button class="btn" onclick="adjustItem('${i.id}')">
+          Ajustar / Historial
+        </button>
+      </td>
+    </tr>
+  `).join('')||'<tr><td colspan="7">No hay insumos registrados.</td></tr>';
+}
 function recipeCost(r){return r.ingredients.reduce((sum,x)=>{let i=db.items.find(z=>z.id===x.itemId);return sum+(i&&i.pack?i.cost/i.pack*x.qty:0)},0)}
 function renderRecipes(){$('recipeRows').innerHTML=db.recipes.length?db.recipes.map(r=>`<div class="panel"><div class="panelhead"><div><b>${esc(r.name)}</b><div class="muted">${money(r.price)} ${r.active?'':'· Inactiva'}</div></div></div>${r.ingredients.map(x=>{let i=db.items.find(z=>z.id===x.itemId);return `<div class="recipeitem"><span>${esc(i?.name||'Ingrediente')}</span><b>${x.qty} ${esc(i?.unit||'')}</b></div>`}).join('')}<div class="muted" style="margin-top:9px;font-size:11px">Costo estimado: ${money(recipeCost(r))} · Margen bruto: ${money(r.price-recipeCost(r))}</div></div>`).join(''):'<div class="empty">Todavía no hay recetas.</div>'}
 function renderSales(){$('saleProduct').innerHTML=db.catalog.filter(c=>c.visible).map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`).join('');$('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td>${esc(String(s.date||'').slice(0,10))}</td><td>${s.type==='physical'?'Física':'Web'}</td><td>${esc(s.name||'Venta')} × ${s.qty||1}</td><td><b>${money(s.total)}</b></td></tr>`).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>'}
