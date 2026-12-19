@@ -1124,10 +1124,141 @@ async function registerSale(){
 }
 function sampleOrder(){readOnly()}
 function orderStatus(){readOnly()}
-function openCatalog(){readOnly()}
-function addCatalog(){readOnly()}
-function toggleCatalog(){readOnly()}
-function editPrice(){readOnly()}
+
+function openCatalog(id=null){
+  const item=id ? db.catalog.find(c=>c.id===id) : null;
+
+  if(id && !item){
+    toast('No se encontró el producto');
+    return;
+  }
+
+  $('modalTitle').textContent=item?'Editar producto':'Añadir producto';
+
+  $('modalBody').innerHTML=`
+    <form id="catalogForm">
+      <label>Nombre del producto</label>
+      <input id="catName" required
+        value="${esc(item?.name||'')}"
+        placeholder="Ej. Malteada de fresa">
+
+      <label>Descripción</label>
+      <textarea id="catDescription">${esc(item?.description||'')}</textarea>
+
+      <label>Categoría</label>
+      <input id="catCategory"
+        value="${esc(item?.category||'')}"
+        placeholder="Ej. Malteadas">
+
+      <label>Precio de venta</label>
+      <input id="catPrice" type="number" min="0.01" step="0.01"
+        required value="${item?.price??''}">
+
+      <label>Receta asociada</label>
+      <select id="catRecipe">
+        <option value="">Sin receta</option>
+        ${db.recipes.map(r=>`
+          <option value="${r.id}" ${item?.recipeId===r.id?'selected':''}>
+            ${esc(r.name)}
+          </option>
+        `).join('')}
+      </select>
+
+      <label>Insumo directo (si no usa receta)</label>
+      <select id="catInventory">
+        <option value="">Ninguno</option>
+        ${db.items.map(i=>`
+          <option value="${i.id}" ${item?.itemId===i.id?'selected':''}>
+            ${esc(i.name)}
+          </option>
+        `).join('')}
+      </select>
+
+      <button class="btn primary" type="submit">
+        Guardar producto
+      </button>
+    </form>
+  `;
+
+  openModal();
+
+  $('catalogForm').onsubmit=async e=>{
+    e.preventDefault();
+
+    const name=$('catName').value.trim();
+    const price=Number($('catPrice').value);
+    const recipeId=$('catRecipe').value||null;
+    const itemId=$('catInventory').value||null;
+
+    if(!name || !Number.isFinite(price) || price<=0){
+      toast('Revisa el nombre y el precio');
+      return;
+    }
+
+    if(recipeId && itemId){
+      toast('Selecciona una receta o un insumo directo, no ambos');
+      return;
+    }
+
+    const payload={
+      name,
+      description:$('catDescription').value.trim(),
+      category:$('catCategory').value.trim(),
+      price,
+      recipe_id:recipeId,
+      inventory_item_id:itemId,
+      visible:item ? item.visible : true
+    };
+
+    const query=item
+      ? client.from('catalog_products').update(payload).eq('id',item.id)
+      : client.from('catalog_products').insert(payload);
+
+    const {error}=await query;
+
+    if(error){
+      console.error(error);
+      toast('Error al guardar: '+error.message);
+      return;
+    }
+
+    closeModal();
+    await loadClubData();
+    toast('Producto guardado correctamente');
+  };
+}
+
+function addCatalog(){
+  openCatalog();
+}
+
+function toggleCatalog(id){
+  const item=db.catalog.find(c=>c.id===id);
+  if(!item)return;
+
+  changeCatalogVisibility(id,!item.visible);
+}
+
+async function changeCatalogVisibility(id,visible){
+  const {error}=await client
+    .from('catalog_products')
+    .update({visible})
+    .eq('id',id);
+
+  if(error){
+    console.error(error);
+    toast('No se pudo cambiar la visibilidad');
+    return;
+  }
+
+  await loadClubData();
+  toast(visible?'Producto activado':'Producto ocultado');
+}
+
+function editPrice(id){
+  openCatalog(id);
+}
+
 function saveGoals(){readOnly()}
 
 function exportData(){
