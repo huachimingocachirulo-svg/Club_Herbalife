@@ -325,6 +325,7 @@ function openItem(){
 }
 
 
+
 async function adjustItem(id){
   const item=db.items.find(i=>i.id===id);
   if(!item)return;
@@ -333,22 +334,35 @@ async function adjustItem(id){
     .filter(m=>m.inventory_item_id===id)
     .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 
+  const labels={
+    receive_packages:'Compra de envases cerrados',
+    receive_loose:'Entrada de contenido suelto',
+    open_package:'Abrir envases',
+    consume:'Consumo de ingrediente',
+    waste:'Desperdicio'
+  };
+
   $('modalTitle').textContent='Inventario: '+item.name;
 
   $('modalBody').innerHTML=`
-    <h3>Existencia actual: ${item.stock} ${esc(item.unit)}</h3>
+    <h3>Existencias actuales</h3>
+    <p><strong>${item.stock} ${esc(item.unit)}</strong> de contenido disponible</p>
+    <p><strong>${item.closed||0}</strong> envases cerrados</p>
+    <p>Contenido por envase: ${item.pack||0} ${esc(item.unit)}</p>
 
     <form id="movementForm">
       <label>Tipo de movimiento</label>
       <select id="movementType">
-        <option value="entry">Entrada</option>
-        <option value="exit">Salida</option>
-        <option value="waste">Desperdicio</option>
+        <option value="receive_packages">Recibir envases cerrados</option>
+        <option value="receive_loose">Recibir contenido suelto</option>
+        <option value="open_package">Abrir envases</option>
+        <option value="consume">Registrar consumo</option>
+        <option value="waste">Registrar desperdicio</option>
       </select>
 
-      <label>Cantidad</label>
-      <input id="movementQuantity" type="number" min="0.001"
-        step="any" required placeholder="Cantidad en ${esc(item.unit)}">
+      <label id="quantityLabel">Cantidad de envases</label>
+      <input id="movementQuantity" type="number"
+        min="0.001" step="1" required>
 
       <label>Motivo</label>
       <input id="movementReason" required
@@ -365,7 +379,9 @@ async function adjustItem(id){
         <thead>
           <tr>
             <th>Fecha</th>
-            <th>Cambio</th>
+            <th>Movimiento</th>
+            <th>Cambio de contenido</th>
+            <th>Cambio de envases</th>
             <th>Motivo</th>
           </tr>
         </thead>
@@ -373,28 +389,94 @@ async function adjustItem(id){
           ${history.map(m=>`
             <tr>
               <td>${m.created_at?new Date(m.created_at).toLocaleString('es-MX'):'Sin fecha'}</td>
-              <td>${Number(m.quantity_change)>0?'+':''}${m.quantity_change} ${esc(item.unit)}</td>
+              <td>${esc(labels[m.movement_type]||'Ajuste anterior')}</td>
+              <td>${Number(m.quantity_change)>0?'+':''}${Number(m.quantity_change)} ${esc(item.unit)}</td>
+              <td>${Number(m.closed_packages_change||0)>0?'+':''}${Number(m.closed_packages_change||0)}</td>
               <td>${esc(m.reason||'Sin motivo')}</td>
             </tr>
-          `).join('')||'<tr><td colspan="3">Todavía no hay movimientos.</td></tr>'}
+          `).join('')||'<tr><td colspan="5">Todavía no hay movimientos.</td></tr>'}
         </tbody>
       </table>
     </div>
   `;
+
+  const typeSelect=$('movementType');
+  const quantityInput=$('movementQuantity');
+  const quantityLabel=$('quantityLabel');
+
+  function updateMovementForm(){
+    const type=typeSelect.value;
+    const packages=type==='receive_packages'||type==='open_package';
+
+    quantityInput.step=packages?'1':'any';
+    quantityInput.min=packages?'1':'0.001';
+
+    quantityLabel.textContent=packages
+      ?'Cantidad de envases'
+      :'Cantidad en '+item.unit;
+  }
+
+  typeSelect.addEventListener('change',updateMovementForm);
+  updateMovementForm();
 
   openModal();
 
   $('movementForm').onsubmit=async function(e){
     e.preventDefault();
 
-    const quantity=Number($('movementQuantity').value);
-    const type=$('movementType').value;
+    const quantity=Number(quantityInput.value);
+    const type=typeSelect.value;
     const reason=$('movementReason').value.trim();
 
     if(!Number.isFinite(quantity)||quantity<=0||!reason){
       toast('Revisa la cantidad y el motivo.');
       return;
     }
+
+    if(
+      (type==='receive_packages'||type==='open_package') &&
+      !Number.isInteger(quantity)
+    ){
+      toast('La cantidad de envases debe ser un número entero.');
+      return;
+    }
+
+    if(type==='open_package' && quantity>(item.closed||0)){
+      toast('No tienes suficientes envases cerrados.');
+      return;
+    }
+
+    if(type==='open_package' && !(item.pack>0)){
+      toast('Configura primero el contenido por envase.');
+      return;
+    }
+
+    const button=$('movementForm').querySelector('button[type="submit"]');
+    button.disabled=true;
+    button.textContent='Guardando...';
+
+    try{
+      const {data,error}=await client.rpc('manage_inventory',{
+        p_item_id:id,
+        p_action:type,
+        p_quantity:quantity,
+        p_reason:reason
+      });
+
+      if(error)throw error;
+
+      toast('Movimiento registrado correctamente.');
+
+      await loadClubData();
+      await adjustItem(id);
+
+    }catch(err){
+      toast('Error: '+err.message);
+      button.disabled=false;
+      button.textContent='Registrar movimiento';
+    }
+  };
+}
 
     const signedQuantity=type==='entry'?quantity:-quantity;
     const fullReason=
