@@ -106,7 +106,32 @@ function renderInventory(){
 }
 function recipeCost(r){return r.ingredients.reduce((sum,x)=>{let i=db.items.find(z=>z.id===x.itemId);return sum+(i&&i.pack?i.cost/i.pack*x.qty:0)},0)}
 function renderRecipes(){$('recipeRows').innerHTML=db.recipes.length?db.recipes.map(r=>`<div class="panel"><div class="panelhead"><div><b>${esc(r.name)}</b><div class="muted">${money(r.price)} ${r.active?'':'· Inactiva'}</div></div></div>${r.ingredients.map(x=>{let i=db.items.find(z=>z.id===x.itemId);return `<div class="recipeitem"><span>${esc(i?.name||'Ingrediente')}</span><b>${x.qty} ${esc(i?.unit||'')}</b></div>`}).join('')}<div class="muted" style="margin-top:9px;font-size:11px">Costo estimado: ${money(recipeCost(r))} · Margen bruto: ${money(r.price-recipeCost(r))}</div></div>`).join(''):'<div class="empty">Todavía no hay recetas.</div>'}
-function renderSales(){$('saleProduct').innerHTML=db.catalog.filter(c=>c.visible).map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`).join('');$('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td>${esc(String(s.date||'').slice(0,10))}</td><td>${s.type==='physical'?'Física':'Web'}</td><td>${esc(s.name||'Venta')} × ${s.qty||1}</td><td><b>${money(s.total)}</b></td></tr>`).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>'}
+function renderSales(){
+  $('saleProduct').innerHTML=db.catalog
+    .filter(c=>c.visible)
+    .map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`)
+    .join('');
+
+  $('salesRows').innerHTML=db.sales
+    .slice()
+    .reverse()
+    .map(s=>{
+      const details=(s.lines||[])
+        .map(line=>`${esc(line.name||'Producto')} × ${line.qty}`)
+        .join('<br>');
+
+      return `
+        <tr>
+          <td>${esc(String(s.date||'').replace('T',' ').slice(0,16))}</td>
+          <td>${s.type==='physical'?'Física':'Web'}</td>
+          <td>${details||esc(s.name||'Venta')}</td>
+          <td><b>${money(s.total)}</b></td>
+        </tr>
+      `;
+    })
+    .join('')
+    ||'<tr><td colspan="4">Sin ventas registradas.</td></tr>';
+}
 async function changeOrderStatus(id,status){
   const allowed=['Confirmado','Preparando','Listo','Entregado','Cancelado'];
 
@@ -268,22 +293,29 @@ async function loadClubData(){
    itemId:c.inventory_item_id
  }));
 
- const catById=new Map(catalog.map(c=>[c.id,c]));
+const catById=new Map(catalog.map(c=>[c.id,c]));
 
- db.sales=sales.map(s=>{
-   const lines=saleLines.filter(l=>l.sale_id===s.id);
-   return {
-     id:s.id,
-     date:s.sale_date,
-     type:s.sale_type,
-     pay:s.payment_method,
-     total:Number(s.total||0),
-     qty:lines.reduce((a,l)=>a+Number(l.quantity||0),0),
-     name:lines.map(l=>catById.get(l.product_id)?.name||'Producto').join(', ')||'Venta',
-     notes:s.notes
-   };
- });
+db.sales=sales.map(s=>{
+  const lines=saleLines.filter(l=>l.sale_id===s.id);
 
+  return {
+    id:s.id,
+    date:s.sale_date,
+    type:s.sale_type,
+    pay:s.payment_method,
+    total:Number(s.total||0),
+    qty:lines.reduce((a,l)=>a+Number(l.quantity||0),0),
+    name:lines.map(l=>catById.get(l.product_id)?.name||'Producto').join(', ')||'Venta',
+    notes:s.notes,
+
+    lines:lines.map(l=>({
+      name:catById.get(l.product_id)?.name||'Producto',
+      qty:Number(l.quantity||0),
+      unitPrice:Number(l.unit_price||0),
+      lineTotal:Number(l.quantity||0)*Number(l.unit_price||0)
+    }))
+  };
+});
  db.orders=orders.map(o=>{
    const lines=orderLines.filter(l=>l.order_id===o.id);
    return {
