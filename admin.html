@@ -439,16 +439,6 @@ function editItem(id){
 }
 
 
-    closeModal();
-    toast('Producto agregado correctamente.');
-
-    try{
-      await loadClubData();
-    }catch(error){
-      toast('Se guardó, pero no se pudo actualizar la pantalla: '+error.message);
-    }
-  };
-}
 
 
 
