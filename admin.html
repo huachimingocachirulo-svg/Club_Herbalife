@@ -106,9 +106,131 @@ async function init(){
  client.auth.onAuthStateChange((_event,session)=>{if(!session){$('adminShell').style.display='none';$('loginGate').style.display='flex'}});
 }
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Conectando…';try{const {data,error}=await client.auth.signInWithPassword({email:v('loginEmail'),password:v('loginPassword')});if(error)throw error;await enterAdmin(data.session)}catch(err){$('loginMessage').textContent=err.message||'No se pudo iniciar sesión.'}finally{$('loginButton').disabled=false}});
-// Esta primera conexión es de consulta: no modifica datos de la base todavía.
-function readOnly(){toast('La conexión está en modo de consulta; habilitaremos las modificaciones después de probarla.')}
-function openModal(){readOnly()}function closeModal(){}function openItem(){readOnly()}function adjustItem(){readOnly()}function openRecipe(){readOnly()}function addRecipe(){readOnly()}function deleteRecipe(){readOnly()}function registerSale(){readOnly()}function sampleOrder(){readOnly()}function orderStatus(){readOnly()}function openCatalog(){readOnly()}function addCatalog(){readOnly()}function toggleCatalog(){readOnly()}function editPrice(){readOnly()}function saveGoals(){readOnly()}
-function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-club-herbalife.json';a.click();URL.revokeObjectURL(a.href)}
+
+function readOnly(){
+  toast('Esta función todavía no está habilitada.');
+}
+
+function openModal(){
+  $('modal').style.display='flex';
+}
+
+function closeModal(){
+  $('modal').style.display='none';
+}
+
+function openItem(){
+  $('modalTitle').textContent='Añadir producto o insumo';
+
+  $('modalBody').innerHTML=`
+    <form id="itemForm">
+      <label>Nombre del producto o insumo</label>
+      <input id="itemName" required placeholder="Ej. Leche">
+
+      <label>Tipo</label>
+      <select id="itemType">
+        <option value="ingredient">Insumo</option>
+        <option value="finished_product">Producto terminado</option>
+      </select>
+
+      <label>Unidad</label>
+      <select id="itemUnit">
+        <option value="g">Gramos</option>
+        <option value="ml">Mililitros</option>
+        <option value="pieza">Piezas</option>
+      </select>
+
+      <label>Existencia actual</label>
+      <input id="itemStock" type="number" min="0" step="any" value="0">
+
+      <label>Existencia mínima</label>
+      <input id="itemMin" type="number" min="0" step="any" value="0">
+
+      <label>Costo por unidad</label>
+      <input id="itemCost" type="number" min="0" step="any" value="0">
+
+      <label>Contenido por envase (opcional)</label>
+      <input id="itemPack" type="number" min="0" step="any">
+
+      <label>Envases cerrados</label>
+      <input id="itemClosed" type="number" min="0" step="1" value="0">
+
+      <button class="btn primary" type="submit">
+        Guardar en inventario
+      </button>
+    </form>
+  `;
+
+  openModal();
+
+  $('itemForm').onsubmit=async function(e){
+    e.preventDefault();
+
+    const name=$('itemName').value.trim();
+    const stock=Number($('itemStock').value);
+    const min=Number($('itemMin').value);
+    const cost=Number($('itemCost').value);
+    const packValue=$('itemPack').value;
+    const pack=packValue===''?null:Number(packValue);
+    const closed=Number($('itemClosed').value);
+
+    if(!name || [stock,min,cost,closed].some(x=>!Number.isFinite(x)||x<0) ||
+       (pack!==null && (!Number.isFinite(pack)||pack<0))){
+      toast('Revisa los datos ingresados.');
+      return;
+    }
+
+    const {error}=await client
+      .from('inventory_items')
+      .insert({
+        name:name,
+        item_type:$('itemType').value,
+        unit:$('itemUnit').value,
+        stock:stock,
+        minimum_stock:min,
+        cost_per_unit:cost,
+        package_quantity:pack,
+        closed_packages:closed
+      });
+
+    if(error){
+      toast('Error al guardar: '+error.message);
+      return;
+    }
+
+    closeModal();
+    toast('Producto agregado correctamente.');
+
+    try{
+      await loadClubData();
+    }catch(error){
+      toast('Se guardó, pero no se pudo actualizar la pantalla: '+error.message);
+    }
+  };
+}
+
+function adjustItem(){readOnly()}
+function openRecipe(){readOnly()}
+function addRecipe(){readOnly()}
+function deleteRecipe(){readOnly()}
+function registerSale(){readOnly()}
+function sampleOrder(){readOnly()}
+function orderStatus(){readOnly()}
+function openCatalog(){readOnly()}
+function addCatalog(){readOnly()}
+function toggleCatalog(){readOnly()}
+function editPrice(){readOnly()}
+function saveGoals(){readOnly()}
+
+function exportData(){
+  let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='respaldo-club-herbalife.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 init();
+
 </script></body></html>
