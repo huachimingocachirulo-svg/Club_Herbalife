@@ -145,9 +145,9 @@ function renderOrders(){
   $('orderRows').innerHTML=db.orders.map(o=>{
     let actions='';
 
-    if(o.status==='Pendiente'){
-      actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Confirmado')">Confirmar</button> `;
-    }
+if(o.status==='new'){
+  actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Confirmado')">Confirmar</button> `;
+}
 
     if(o.status==='Confirmado'){
       actions+=`<button class="btn small" onclick="changeOrderStatus('${o.id}','Preparando')">Preparar</button> `;
