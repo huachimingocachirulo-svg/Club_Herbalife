@@ -116,13 +116,25 @@ async function changeOrderStatus(id,status){
     Confirmado:'confirmar',
     Preparando:'marcar como en preparación',
     Listo:'marcar como listo',
-    Entregado:'marcar como entregado',
+    Entregado:'entregar y registrar como venta',
     Cancelado:'cancelar'
   };
 
   if(!confirm(`¿Quieres ${labels[status]} este pedido?`))return;
 
   try{
+    if(status==='Entregado'){
+      const {data,error}=await client.rpc('deliver_web_order',{
+        p_order_id:id
+      });
+
+      if(error)throw error;
+
+      await loadClubData();
+      toast('¡Pedido entregado y venta registrada!');
+      return;
+    }
+
     const {data,error}=await client
       .from('orders')
       .update({status:status})
