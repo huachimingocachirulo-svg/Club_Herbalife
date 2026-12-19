@@ -512,8 +512,285 @@ async function adjustItem(id){
 
   
     
-function openRecipe(){readOnly()}
-function addRecipe(){readOnly()}
+
+function renderRecipes(){
+  const rows=$('recipeRows');
+
+  rows.innerHTML=(db.recipes||[]).map(r=>{
+    const cost=r.ingredients.reduce((sum,ing)=>{
+      const item=db.items.find(i=>i.id===ing.itemId);
+      return sum+(item?item.cost*ing.qty:0);
+    },0);
+
+    const margin=r.price-cost;
+
+    return `
+      <div class="card" style="margin:12px 0;padding:18px">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <h3>${esc(r.name)}</h3>
+            <p class="muted">${esc(r.description||'Sin descripción')}</p>
+            <p>${r.active?'Activa':'Inactiva'}</p>
+          </div>
+          <div>
+            <strong>Venta: ${money(r.price)}</strong><br>
+            <span>Costo: ${money(cost)}</span><br>
+            <span>Ganancia bruta: ${money(margin)}</span>
+          </div>
+        </div>
+        <p><strong>Ingredientes:</strong></p>
+        <ul>
+          ${r.ingredients.map(ing=>{
+            const item=db.items.find(i=>i.id===ing.itemId);
+            return `<li>${item?esc(item.name):'Insumo eliminado'}: ${ing.qty} ${item?esc(item.unit):''}</li>`;
+          }).join('')}
+        </ul>
+        <button class="btn" onclick="editRecipe('${r.id}')">Editar</button>
+        <button class="btn" onclick="deleteRecipe('${r.id}')">Eliminar</button>
+      </div>
+    `;
+  }).join('')||'<p>No hay recetas registradas todavía.</p>';
+}
+
+function openRecipe(){
+  recipeForm(null);
+}
+
+function addRecipe(){
+  openRecipe();
+}
+
+function editRecipe(id){
+  const recipe=db.recipes.find(r=>r.id===id);
+  if(!recipe)return;
+  recipeForm(recipe);
+}
+
+function recipeForm(recipe){
+  const editing=!!recipe;
+  const ingredients=recipe?.ingredients?.length
+    ?recipe.ingredients
+    :[{itemId:'',qty:''}];
+
+  $('modalTitle').textContent=editing?'Editar receta':'Crear receta';
+
+  $('modalBody').innerHTML=`
+    <form id="recipeForm">
+      <label>Nombre de la receta</label>
+      <input id="recipeName" required maxlength="100"
+        value="${esc(recipe?.name||'')}">
+
+      <label>Descripción</label>
+      <textarea id="recipeDescription">${esc(recipe?.description||'')}</textarea>
+
+      <label>Precio de venta ($)</label>
+      <input id="recipePrice" type="number" min="0.01"
+        step="0.01" required value="${recipe?.price||''}">
+
+      <label>Ingredientes</label>
+      <div id="recipeIngredientRows"></div>
+
+      <button type="button" class="btn" id="addIngredient">
+        + Agregar ingrediente
+      </button>
+
+      <div style="margin:16px 0;padding:12px;background:#f3f6f2;border-radius:8px">
+        <p>Costo de elaboración: <strong id="recipeCost">$0.00</strong></p>
+        <p>Ganancia bruta: <strong id="recipeProfit">$0.00</strong></p>
+        <p>Margen bruto: <strong id="recipeMargin">0%</strong></p>
+      </div>
+
+      <label>
+        <input id="recipeActive" type="checkbox"
+          ${recipe?.active===false?'':'checked'}>
+        Receta activa
+      </label>
+
+      <button class="btn primary" type="submit">
+        Guardar receta
+      </button>
+    </form>
+  `;
+
+  const container=$('recipeIngredientRows');
+
+  function addIngredientRow(itemId='',qty=''){
+    const div=document.createElement('div');
+    div.style.cssText='display:flex;gap:8px;margin:10px 0;align-items:center;flex-wrap:wrap';
+
+    div.innerHTML=`
+      <select class="recipeItem" required style="flex:2;min-width:150px">
+        <option value="">Selecciona un ingrediente</option>
+        ${db.items.map(i=>`
+          <option value="${i.id}" ${i.id===itemId?'selected':''}>
+            ${esc(i.name)} (${esc(i.unit)})
+          </option>
+        `).join('')}
+      </select>
+      <input class="recipeQty" type="number" min="0.001"
+        step="any" required placeholder="Cantidad"
+        value="${qty}" style="width:110px">
+      <button type="button" class="btn removeIngredient">Quitar</button>
+    `;
+
+    container.appendChild(div);
+
+    div.querySelector('.removeIngredient').onclick=()=>{
+      div.remove();
+      calculate();
+    };
+
+    div.querySelectorAll('input,select').forEach(el=>{
+      el.addEventListener('input',calculate);
+      el.addEventListener('change',calculate);
+    });
+  }
+
+  function calculate(){
+    let cost=0;
+
+    container.querySelectorAll('.recipeIngredientRows');
+    container.querySelectorAll('div').forEach(div=>{
+      const select=div.querySelector('.recipeItem');
+      const input=div.querySelector('.recipeQty');
+      if(!select||!input)return;
+
+      const item=db.items.find(i=>i.id===select.value);
+      const qty=Number(input.value);
+
+      if(item&&qty>0)cost+=item.cost*qty;
+    });
+
+    const price=Number($('recipePrice').value)||0;
+    const profit=price-cost;
+    const margin=price>0?(profit/price)*100:0;
+
+    $('recipeCost').textContent=money(cost);
+    $('recipeProfit').textContent=money(profit);
+    $('recipeMargin').textContent=margin.toFixed(1)+'%';
+  }
+
+  ingredients.forEach(ing=>addIngredientRow(ing.itemId,ing.qty));
+
+  $('addIngredient').onclick=()=>addIngredientRow();
+  $('recipePrice').addEventListener('input',calculate);
+
+  calculate();
+  openModal();
+
+  $('recipeForm').onsubmit=async function(e){
+    e.preventDefault();
+
+    const name=$('recipeName').value.trim();
+    const description=$('recipeDescription').value.trim();
+    const price=Number($('recipePrice').value);
+    const active=$('recipeActive').checked;
+
+    const selected=[];
+
+    container.querySelectorAll('div').forEach(div=>{
+      const itemId=div.querySelector('.recipeItem')?.value;
+      const qty=Number(div.querySelector('.recipeQty')?.value);
+
+      if(itemId&&qty>0)selected.push({
+        inventory_item_id:itemId,
+        quantity:qty
+      });
+    });
+
+    if(!name||!Number.isFinite(price)||price<=0||!selected.length){
+      toast('Completa el nombre, precio e ingredientes.');
+      return;
+    }
+
+    const button=$('recipeForm').querySelector('button[type="submit"]');
+    button.disabled=true;
+    button.textContent='Guardando...';
+
+    try{
+      let recipeId;
+
+      if(editing){
+        recipeId=recipe.id;
+
+        const {error}=await client.from('recipes')
+          .update({
+            name,
+            description,
+            sale_price:price,
+            active
+          })
+          .eq('id',recipeId);
+
+        if(error)throw error;
+
+      }else{
+        const {data,error}=await client.from('recipes')
+          .insert({
+            name,
+            description,
+            sale_price:price,
+            active
+          })
+          .select('id')
+          .single();
+
+        if(error)throw error;
+        recipeId=data.id;
+      }
+
+      const {error:deleteError}=await client
+        .from('recipe_ingredients')
+        .delete()
+        .eq('recipe_id',recipeId);
+
+      if(deleteError)throw deleteError;
+
+      const rows=selected.map(ing=>({
+        recipe_id:recipeId,
+        inventory_item_id:ing.inventory_item_id,
+        quantity:ing.quantity
+      }));
+
+      const {error:insertError}=await client
+        .from('recipe_ingredients')
+        .insert(rows);
+
+      if(insertError)throw insertError;
+
+      toast('Receta guardada correctamente.');
+      closeModal();
+      await loadClubData();
+
+    }catch(err){
+      toast('Error al guardar: '+err.message);
+      button.disabled=false;
+      button.textContent='Guardar receta';
+    }
+  };
+}
+
+async function deleteRecipe(id){
+  const recipe=db.recipes.find(r=>r.id===id);
+  if(!recipe)return;
+
+  if(!confirm('¿Eliminar la receta '+recipe.name+'?'))return;
+
+  try{
+    const {error}=await client.from('recipes')
+      .delete()
+      .eq('id',id);
+
+    if(error)throw error;
+
+    toast('Receta eliminada.');
+    await loadClubData();
+
+  }catch(err){
+    toast('Error al eliminar: '+err.message);
+  }
+}
+
 function deleteRecipe(){readOnly()}
 function registerSale(){readOnly()}
 function sampleOrder(){readOnly()}
