@@ -212,7 +212,39 @@ async function loadClubData(){
  renderAll();
 }
 
-async function enterAdmin(session){$('loginMessage').textContent='Verificando permisos de administrador…';const {data,isError,error}=await client.rpc('is_club_admin');if(error||data!==true){await client.auth.signOut();throw new Error('La cuenta inició sesión, pero no aparece autorizada como administradora. Revisa que su UID esté en admin_users.')}await loadClubData();$('loginGate').style.display='none';$('adminShell').style.display='grid';$('today').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}
+
+async function enterAdmin(session){
+  $('loginMessage').textContent='Verificando permisos de administrador…';
+
+  try{
+    const {data,error}=await client.rpc('is_club_admin');
+
+    if(error){
+      throw new Error('Error al verificar permisos: '+error.message);
+    }
+
+    if(data!==true){
+      throw new Error('Tu cuenta inició sesión, pero no está autorizada como administradora. UID: '+session.user.id);
+    }
+
+    await loadClubData();
+
+    $('loginGate').style.display='none';
+    $('adminShell').style.display='grid';
+
+    $('today').textContent=new Date().toLocaleDateString('es-MX',{
+      weekday:'long',
+      year:'numeric',
+      month:'long',
+      day:'numeric'
+    });
+
+  }catch(err){
+    $('loginMessage').textContent=err.message||'Error al entrar al administrador.';
+    throw err;
+  }
+}
+
 async function init(){
  if(!window.supabaseUrl||window.supabaseUrl.includes('PEGA_AQUI')||!window.supabasePublishableKey||window.supabasePublishableKey.includes('PEGA_AQUI')){$('loginMessage').textContent='Primero configura supabase/config.js con la URL del proyecto y la clave Publishable.';return;}
  if(!window.supabase){$('loginMessage').textContent='No se pudo cargar la biblioteca de Supabase. Revisa tu conexión a internet.';return;}
