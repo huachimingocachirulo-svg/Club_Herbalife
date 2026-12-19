@@ -46,8 +46,43 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{display:g
 <div class="panel"><div class="panelhead"><h2>Registrar venta física</h2><span class="tag">Punto de venta</span></div>
 <div class="formgrid"><div class="field"><label>Producto o receta</label><select id="saleProduct"></select></div><div class="field"><label>Cantidad</label><input id="saleQty" type="number" min="1" value="1"></div><div class="field"><label>Tipo de venta</label><select id="saleType"><option value="physical">Física</option><option value="online">Web (registro manual)</option></select></div><div class="field"><label>Forma de pago</label><select id="salePay"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select></div></div>
 <div class="actions"><button class="btn primary" onclick="registerSale()">Registrar venta y descontar inventario</button></div></div>
-<div class="panel"><div class="panelhead"><h2>Historial de ventas</h2><button class="btn small" onclick="renderSales()">Actualizar</button></div><div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Origen</th><th>Concepto</th><th>Total</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
-</section>
+
+<div class="panel">
+  <div class="panelhead">
+    <h2>Historial de ventas</h2>
+  </div>
+
+  <div class="filters" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px">
+    <input
+      id="salesSearch"
+      placeholder="Buscar folio, producto o pago..."
+      oninput="renderSales()"
+    >
+
+    <select id="salesOriginFilter" onchange="renderSales()">
+      <option value="all">Todos los orígenes</option>
+      <option value="physical">Ventas físicas</option>
+      <option value="online">Ventas web</option>
+    </select>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Folio</th>
+          <th>Fecha y hora</th>
+          <th>Origen</th>
+          <th>Productos</th>
+          <th>Forma de pago</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody id="salesRows"></tbody>
+    </table>
+  </div>
+</div>
+
 <section id="orders" class="page hidden">
 <div class="notice">Aquí aparecen los pedidos enviados desde la página pública. Usa «Actualizar datos» para consultar los pedidos más recientes.</div>
 <div class="panel"><div class="panelhead"><h2>Pedidos recibidos</h2></div><div class="tablewrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Detalle</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="orderRows"></tbody></table></div></div>
@@ -104,31 +139,77 @@ function renderInventory(){
     </tr>
   `).join('')||'<tr><td colspan="7">No hay insumos registrados.</td></tr>';
 }
-function recipeCost(r){return r.ingredients.reduce((sum,x)=>{let i=db.items.find(z=>z.id===x.itemId);return sum+(i&&i.pack?i.cost/i.pack*x.qty:0)},0)}
+
+function recipeCost(r){
+  return (r.ingredients||[]).reduce((total,x)=>{
+    const item=db.items.find(i=>i.id===x.itemId);
+
+    if(!item)return total;
+
+    return total+(Number(item.cost||0)*Number(x.qty||0));
+  },0);
+}
+
 function renderRecipes(){$('recipeRows').innerHTML=db.recipes.length?db.recipes.map(r=>`<div class="panel"><div class="panelhead"><div><b>${esc(r.name)}</b><div class="muted">${money(r.price)} ${r.active?'':'· Inactiva'}</div></div></div>${r.ingredients.map(x=>{let i=db.items.find(z=>z.id===x.itemId);return `<div class="recipeitem"><span>${esc(i?.name||'Ingrediente')}</span><b>${x.qty} ${esc(i?.unit||'')}</b></div>`}).join('')}<div class="muted" style="margin-top:9px;font-size:11px">Costo estimado: ${money(recipeCost(r))} · Margen bruto: ${money(r.price-recipeCost(r))}</div></div>`).join(''):'<div class="empty">Todavía no hay recetas.</div>'}
+
 function renderSales(){
   $('saleProduct').innerHTML=db.catalog
     .filter(c=>c.visible)
-    .map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`)
-    .join('');
+    .map(c=>`
+      <option value="${c.id}">
+        ${esc(c.name)} · ${money(c.price)}
+      </option>
+    `).join('');
 
-  $('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`
+  const search=($('salesSearch')?.value||'').toLowerCase().trim();
+  const origin=$('salesOriginFilter')?.value||'all';
+
+  const filtered=db.sales.slice().reverse().filter(s=>{
+    const folio=String(s.id||'').slice(-8).toLowerCase();
+    const products=(s.lines||[]).map(l=>l.name).join(' ').toLowerCase();
+    const payment=String(s.pay||'').toLowerCase();
+
+    const matchesSearch=
+      !search ||
+      folio.includes(search) ||
+      products.includes(search) ||
+      payment.includes(search);
+
+    const matchesOrigin=
+      origin==='all' || s.type===origin;
+
+    return matchesSearch && matchesOrigin;
+  });
+
+  $('salesRows').innerHTML=filtered.map(s=>{
+    const folio=String(s.id||'').slice(-8).toUpperCase();
+
+    const date=s.date
+      ? new Date(s.date).toLocaleString('es-MX')
+      : 'Sin fecha';
+
+    const products=(s.lines||[]).map(l=>`
+      ${esc(l.name)} × ${l.qty}
+      (${money(l.unitPrice)} c/u)
+    `).join('<br>');
+
+    return `
+      <tr>
+        <td><strong>${esc(folio)}</strong></td>
+        <td>${esc(date)}</td>
+        <td>${s.type==='physical'?'Física':'Web'}</td>
+        <td>${products||'Sin detalle'}</td>
+        <td>${esc(s.pay||'No especificado')}</td>
+        <td><strong>${money(s.total)}</strong></td>
+      </tr>
+    `;
+  }).join('') || `
     <tr>
-      <td>${esc(String(s.date||'').replace('T',' ').slice(0,16))}</td>
-      <td>${s.type==='physical'?'Física':'Web'}</td>
-      <td>
-        ${esc(s.name||'Venta')}
-        <br>
-        <span class="muted">
-          ${(s.lines||[]).map(l=>
-            `${esc(l.name)} × ${l.qty} (${money(l.unitPrice)} c/u)`
-          ).join('<br>')}
-        </span>
-      </td>
-      <td><b>${money(s.total)}</b></td>
+      <td colspan="6">No se encontraron ventas.</td>
     </tr>
-  `).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>';
+  `;
 }
+
 async function changeOrderStatus(id,status){
   const allowed=['Confirmado','Preparando','Listo','Entregado','Cancelado'];
 
@@ -993,7 +1074,6 @@ async function deleteRecipe(id){
   }
 }
 
-function deleteRecipe(){readOnly()}
 async function registerSale(){
   const productId=v('saleProduct');
   const quantity=Number(v('saleQty'));
