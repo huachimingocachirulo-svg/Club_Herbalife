@@ -45,7 +45,7 @@ nav>.wrap{width:min(1320px,calc(100% - 64px))!important;margin:0 auto!important}
 
 </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
+  <script src="supabase/config.js"></script>
 </head>
 <body>
 <nav>
@@ -140,9 +140,9 @@ function renderProducts(){
  container.innerHTML=list.map(p=>`<article class="product"><div class="productimg"><img src="${escapeHtml(p.image||fallbackImages[p.category]||fallbackImages.Malteadas)}" alt="${escapeHtml(p.name)}" loading="lazy"><span class="tag">${escapeHtml(p.category||"Club")}</span></div><div class="productbody"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description||"")}</p><div class="productfoot"><span class="price">${p.price>0?money(p.price):"Precio pendiente"}</span><button class="add" ${p.price>0?`onclick="addToCart('${p.id}')"`:"disabled"}>${p.price>0?"Agregar +":"No disponible"}</button></div></div></article>`).join("");
 }
 async function loadPublicCatalog(){
- if(!window.CLUB_SUPABASE_URL||window.CLUB_SUPABASE_URL.includes("PEGA_AQUI")||!window.CLUB_SUPABASE_PUBLISHABLE_KEY||window.CLUB_SUPABASE_PUBLISHABLE_KEY.includes("PEGA_AQUI")) throw new Error("El catálogo todavía no está configurado.");
+ if(!window.supabaseUrl||window.supabaseUrl.includes("PEGA_AQUI")||!window.supabasePublishableKey||window.supabasePublishableKey.includes("PEGA_AQUI")) throw new Error("El catálogo todavía no está configurado.");
  if(!window.supabase) throw new Error("No se pudo cargar la conexión con el catálogo.");
- client=createClient(window.CLUB_SUPABASE_URL,window.CLUB_SUPABASE_PUBLISHABLE_KEY);
+ client=createClient(window.supabaseUrl,window.supabasePublishableKey);
  const {data,error}=await client.from("catalog_products").select("id,name,description,category,price,visible").eq("visible",true).order("name");
  if(error) throw error;
  products=(data||[]).map(p=>({id:p.id,name:p.name,description:p.description,category:p.category,price:Number(p.price||0)}));
