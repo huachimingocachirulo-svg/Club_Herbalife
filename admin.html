@@ -116,50 +116,6 @@ async function changeOrderStatus(id,status){
     Confirmado:'confirmar',
     Preparando:'marcar como en preparación',
     Listo:'marcar como listo',
-    Entregado:'entregar y registrar como venta',
-    Cancelado:'cancelar'
-  };
-
-  if(!confirm(`¿Quieres ${labels[status]} este pedido?`))return;
-
-  try{
-    if(status==='Entregado'){
-      const {data,error}=await client.rpc('deliver_web_order',{
-        p_order_id:id
-      });
-
-      if(error)throw error;
-
-      await loadClubData();
-      toast('¡Pedido entregado y venta registrada!');
-      return;
-    }
-
-    const {data,error}=await client
-      .from('orders')
-      .update({status:status})
-      .eq('id',id)
-      .select('id')
-      .single();
-
-    if(error)throw error;
-    if(!data)throw new Error('No se encontró el pedido.');
-
-    await loadClubData();
-    toast('Estado del pedido actualizado.');
-
-  }catch(err){
-    toast('Error al actualizar pedido: '+err.message);
-  }
-}
-  const allowed=['Confirmado','Preparando','Listo','Entregado','Cancelado'];
-
-  if(!allowed.includes(status))return;
-
-  const labels={
-    Confirmado:'confirmar',
-    Preparando:'marcar como en preparación',
-    Listo:'marcar como listo',
     Entregado:'marcar como entregado',
     Cancelado:'cancelar'
   };
