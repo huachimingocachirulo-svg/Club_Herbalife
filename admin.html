@@ -75,7 +75,31 @@ function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add(
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
 function todayTotal(){return db.sales.filter(s=>String(s.date).slice(0,10)===dateKey()).reduce((a,s)=>a+Number(s.total||0),0)}
 function renderDashboard(){let total=todayTotal(),goal=Number(db.dailyGoal||0),pct=goal?Math.min(100,total/goal*100):0;$('metrics').innerHTML=[['Ventas de hoy',money(total),'Ventas registradas'],['Transacciones',db.sales.filter(s=>String(s.date).slice(0,10)===dateKey()).length,'Registros del día'],['Pedidos pendientes',db.orders.filter(o=>!['Entregado','Cancelado'].includes(o.status)).length,'Por preparar o entregar'],['Productos por resurtir',db.items.filter(i=>i.stock<=i.min).length,'En mínimo o por debajo']].map(x=>`<div class="card"><div class="metriclabel">${x[0]}</div><div class="metric">${x[1]}</div><div class="muted" style="font-size:11px">${x[2]}</div></div>`).join('');$('todaySales').innerHTML=`<div class="metric">${money(total)}</div><div class="muted">Total registrado hoy</div>`;$('goalSummary').innerHTML=`<div class="metric">${Math.round(pct)}%</div><div class="progress"><span style="width:${pct}%"></span></div><p class="muted">Meta ${money(goal)} · Faltan ${money(Math.max(0,goal-total))}</p>`;let low=db.items.filter(i=>i.stock<=i.min);$('lowStock').innerHTML=low.length?low.map(i=>`<div class="recipeitem"><b>${esc(i.name)}</b><span class="tag warn">${i.stock} ${esc(i.unit)} · mínimo ${i.min}</span></div>`).join(''):'<div class="empty">No hay alertas de inventario.</div>'}
-function renderInventory(){$('inventoryRows').innerHTML=db.items.map(i=>`<tr><td><strong>${esc(i.name)}</strong><br><span class="muted">${i.closed||0} envases cerrados · ${i.pack||0} ${esc(i.unit)}/envase</span></td><td>${esc(i.kind)}</td><td>${i.stock} ${esc(i.unit)}</td><td>${i.min} ${esc(i.unit)}</td><td>${money(i.cost)}</td><td>${i.stock<=i.min?'<span class="tag warn">Resurtir</span>':'<span class="tag">Disponible</span>'}</td><td>—</td></tr>`).join('')||'<tr><td colspan="7">No hay insumos registrados.</td></tr>'}
+
+function renderInventory(){
+  $('inventoryRows').innerHTML=db.items.map(i=>`
+    <tr>
+      <td>
+        <strong>${esc(i.name)}</strong><br>
+        <span class="muted">
+          ${i.closed||0} envases cerrados ·
+          ${i.pack||0} ${esc(i.unit)}/envase
+        </span>
+      </td>
+      <td>${esc(i.kind==='ingredient'?'Insumo':'Producto terminado')}</td>
+      <td>${i.stock} ${esc(i.unit)}</td>
+      <td>${i.min} ${esc(i.unit)}</td>
+      <td>${money(i.cost)}</td>
+      <td>${i.stock<=i.min?'<span class="tag warn">Resurtir</span>':'<span class="tag">Disponible</span>'}</td>
+      <td>
+        <button class="btn" onclick="adjustItem('${i.id}')">
+          Ajustar / Historial
+        </button>
+      </td>
+    </tr>
+  `).join('')||'<tr><td colspan="7">No hay insumos registrados.</td></tr>';
+}
+
 function recipeCost(r){return r.ingredients.reduce((sum,x)=>{let i=db.items.find(z=>z.id===x.itemId);return sum+(i&&i.pack?i.cost/i.pack*x.qty:0)},0)}
 function renderRecipes(){$('recipeRows').innerHTML=db.recipes.length?db.recipes.map(r=>`<div class="panel"><div class="panelhead"><div><b>${esc(r.name)}</b><div class="muted">${money(r.price)} ${r.active?'':'· Inactiva'}</div></div></div>${r.ingredients.map(x=>{let i=db.items.find(z=>z.id===x.itemId);return `<div class="recipeitem"><span>${esc(i?.name||'Ingrediente')}</span><b>${x.qty} ${esc(i?.unit||'')}</b></div>`}).join('')}<div class="muted" style="margin-top:9px;font-size:11px">Costo estimado: ${money(recipeCost(r))} · Margen bruto: ${money(r.price-recipeCost(r))}</div></div>`).join(''):'<div class="empty">Todavía no hay recetas.</div>'}
 function renderSales(){$('saleProduct').innerHTML=db.catalog.filter(c=>c.visible).map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`).join('');$('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td>${esc(String(s.date||'').slice(0,10))}</td><td>${s.type==='physical'?'Física':'Web'}</td><td>${esc(s.name||'Venta')} × ${s.qty||1}</td><td><b>${money(s.total)}</b></td></tr>`).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>'}
@@ -83,20 +107,111 @@ function renderOrders(){$('orderRows').innerHTML=db.orders.map(o=>`<tr><td>#${St
 function renderCatalog(){$('catalogRows').innerHTML=db.catalog.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.category)}</td><td>${money(c.price)}</td><td>${c.visible?'Sí':'No'}</td><td>—</td></tr>`).join('')||'<tr><td colspan="5">No hay productos en el catálogo.</td></tr>'}
 function renderGoals(){$('dailyGoal').value=db.dailyGoal;$('monthlyGoal').value=db.monthlyGoal;let total=db.sales.filter(s=>String(s.date).slice(0,7)===dateKey().slice(0,7)).reduce((a,s)=>a+Number(s.total||0),0);$('goalDetails').innerHTML=`<h2>Avance mensual</h2><div class="metric">${money(total)} / ${money(db.monthlyGoal)}</div><div class="progress"><span style="width:${db.monthlyGoal?Math.min(100,total/db.monthlyGoal*100):0}%"></span></div><p class="muted">Faltan ${money(Math.max(0,db.monthlyGoal-total))} para la meta mensual.</p>`}
 function renderAll(){renderDashboard();renderInventory();renderRecipes();renderSales();renderOrders();renderCatalog();renderGoals()}
+
 async function loadClubData(){
- const names=['inventory_items','recipes','recipe_ingredients','catalog_products','sales','sale_lines','orders','order_lines','sales_goals'];
- const results=await Promise.all(names.map(t=>client.from(t).select('*')));
- for(let i=0;i<results.length;i++)if(results[i].error)throw new Error(`No se pudo leer ${names[i]}: ${results[i].error.message}`);
- const [items,recipes,ingredients,catalog,sales,saleLines,orders,orderLines,goals]=results.map(r=>r.data||[]);
- db.items=items.map(i=>({id:i.id,name:i.name,kind:i.item_type,unit:i.unit,stock:Number(i.stock||0),min:Number(i.minimum_stock||0),cost:Number(i.cost_per_unit||0),pack:Number(i.package_quantity||0),closed:Number(i.closed_packages||0)}));
- db.recipes=recipes.map(r=>({id:r.id,name:r.name,description:r.description,price:Number(r.sale_price||0),active:r.active,ingredients:ingredients.filter(x=>x.recipe_id===r.id).map(x=>({itemId:x.inventory_item_id,qty:Number(x.quantity||0)}))}));
- db.catalog=catalog.map(c=>({id:c.id,name:c.name,category:c.category,price:Number(c.price||0),visible:!!c.visible,recipeId:c.recipe_id,itemId:c.inventory_item_id}));
+ const names=[
+   'inventory_items',
+   'inventory_movements',
+   'recipes',
+   'recipe_ingredients',
+   'catalog_products',
+   'sales',
+   'sale_lines',
+   'orders',
+   'order_lines',
+   'sales_goals'
+ ];
+
+ const results=await Promise.all(
+   names.map(t=>client.from(t).select('*'))
+ );
+
+ for(let i=0;i<results.length;i++){
+   if(results[i].error){
+     throw new Error(`No se pudo leer ${names[i]}: ${results[i].error.message}`);
+   }
+ }
+
+ const [
+   items,movements,recipes,ingredients,catalog,
+   sales,saleLines,orders,orderLines,goals
+ ]=results.map(r=>r.data||[]);
+
+ db.items=items.map(i=>({
+   id:i.id,
+   name:i.name,
+   kind:i.item_type,
+   unit:i.unit,
+   stock:Number(i.stock||0),
+   min:Number(i.minimum_stock||0),
+   cost:Number(i.cost_per_unit||0),
+   pack:Number(i.package_quantity||0),
+   closed:Number(i.closed_packages||0)
+ }));
+
+ db.movements=movements;
+
+ db.recipes=recipes.map(r=>({
+   id:r.id,
+   name:r.name,
+   description:r.description,
+   price:Number(r.sale_price||0),
+   active:r.active,
+   ingredients:ingredients
+     .filter(x=>x.recipe_id===r.id)
+     .map(x=>({
+       itemId:x.inventory_item_id,
+       qty:Number(x.quantity||0)
+     }))
+ }));
+
+ db.catalog=catalog.map(c=>({
+   id:c.id,
+   name:c.name,
+   category:c.category,
+   price:Number(c.price||0),
+   visible:!!c.visible,
+   recipeId:c.recipe_id,
+   itemId:c.inventory_item_id
+ }));
+
  const catById=new Map(catalog.map(c=>[c.id,c]));
- db.sales=sales.map(s=>{const lines=saleLines.filter(l=>l.sale_id===s.id);return {id:s.id,date:s.sale_date,type:s.sale_type,pay:s.payment_method,total:Number(s.total||0),qty:lines.reduce((a,l)=>a+Number(l.quantity||0),0),name:lines.map(l=>catById.get(l.product_id)?.name||'Producto').join(', ')||'Venta',notes:s.notes}});
- db.orders=orders.map(o=>{const lines=orderLines.filter(l=>l.order_id===o.id);return {id:o.id,customer:o.customer_name,status:o.status,total:Number(o.total||0),notes:o.notes,created_at:o.created_at,detail:lines.map(l=>`${l.quantity} × ${catById.get(l.product_id)?.name||'Producto'}`).join(', ')}});
- const goal=goals.sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)))[0];db.dailyGoal=goal&&goal.period==='daily'?Number(goal.target_amount||0):0;db.monthlyGoal=goal&&goal.period==='monthly'?Number(goal.target_amount||0):0;
+
+ db.sales=sales.map(s=>{
+   const lines=saleLines.filter(l=>l.sale_id===s.id);
+   return {
+     id:s.id,
+     date:s.sale_date,
+     type:s.sale_type,
+     pay:s.payment_method,
+     total:Number(s.total||0),
+     qty:lines.reduce((a,l)=>a+Number(l.quantity||0),0),
+     name:lines.map(l=>catById.get(l.product_id)?.name||'Producto').join(', ')||'Venta',
+     notes:s.notes
+   };
+ });
+
+ db.orders=orders.map(o=>{
+   const lines=orderLines.filter(l=>l.order_id===o.id);
+   return {
+     id:o.id,
+     customer:o.customer_name,
+     status:o.status,
+     total:Number(o.total||0),
+     notes:o.notes,
+     created_at:o.created_at,
+     detail:lines.map(l=>`${l.quantity} × ${catById.get(l.product_id)?.name||'Producto'}`).join(', ')
+   };
+ });
+
+ const goal=goals.sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)))[0];
+
+ db.dailyGoal=goal&&goal.period==='daily'?Number(goal.target_amount||0):0;
+ db.monthlyGoal=goal&&goal.period==='monthly'?Number(goal.target_amount||0):0;
+
  renderAll();
 }
+
 async function enterAdmin(session){$('loginMessage').textContent='Verificando permisos de administrador…';const {data,isError,error}=await client.rpc('is_club_admin');if(error||data!==true){await client.auth.signOut();throw new Error('La cuenta inició sesión, pero no aparece autorizada como administradora. Revisa que su UID esté en admin_users.')}await loadClubData();$('loginGate').style.display='none';$('adminShell').style.display='grid';$('today').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}
 async function init(){
  if(!window.supabaseUrl||window.supabaseUrl.includes('PEGA_AQUI')||!window.supabasePublishableKey||window.supabasePublishableKey.includes('PEGA_AQUI')){$('loginMessage').textContent='Primero configura supabase/config.js con la URL del proyecto y la clave Publishable.';return;}
@@ -209,7 +324,105 @@ function openItem(){
   };
 }
 
-function adjustItem(){readOnly()}
+
+async function adjustItem(id){
+  const item=db.items.find(i=>i.id===id);
+  if(!item)return;
+
+  const history=(db.movements||[])
+    .filter(m=>m.inventory_item_id===id)
+    .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+
+  $('modalTitle').textContent='Inventario: '+item.name;
+
+  $('modalBody').innerHTML=`
+    <h3>Existencia actual: ${item.stock} ${esc(item.unit)}</h3>
+
+    <form id="movementForm">
+      <label>Tipo de movimiento</label>
+      <select id="movementType">
+        <option value="entry">Entrada</option>
+        <option value="exit">Salida</option>
+        <option value="waste">Desperdicio</option>
+      </select>
+
+      <label>Cantidad</label>
+      <input id="movementQuantity" type="number" min="0.001"
+        step="any" required placeholder="Cantidad en ${esc(item.unit)}">
+
+      <label>Motivo</label>
+      <input id="movementReason" required
+        placeholder="Ej. Compra a proveedor">
+
+      <button class="btn primary" type="submit">
+        Registrar movimiento
+      </button>
+    </form>
+
+    <h3>Historial de movimientos</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Cambio</th>
+            <th>Motivo</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${history.map(m=>`
+            <tr>
+              <td>${m.created_at?new Date(m.created_at).toLocaleString('es-MX'):'Sin fecha'}</td>
+              <td>${Number(m.quantity_change)>0?'+':''}${m.quantity_change} ${esc(item.unit)}</td>
+              <td>${esc(m.reason||'Sin motivo')}</td>
+            </tr>
+          `).join('')||'<tr><td colspan="3">Todavía no hay movimientos.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  openModal();
+
+  $('movementForm').onsubmit=async function(e){
+    e.preventDefault();
+
+    const quantity=Number($('movementQuantity').value);
+    const type=$('movementType').value;
+    const reason=$('movementReason').value.trim();
+
+    if(!Number.isFinite(quantity)||quantity<=0||!reason){
+      toast('Revisa la cantidad y el motivo.');
+      return;
+    }
+
+    const signedQuantity=type==='entry'?quantity:-quantity;
+    const fullReason=
+      (type==='entry'?'Entrada: ':type==='exit'?'Salida: ':'Desperdicio: ')
+      +reason;
+
+    const {error}=await client.rpc('adjust_inventory',{
+      p_item_id:id,
+      p_quantity_change:signedQuantity,
+      p_reason:fullReason
+    });
+
+    if(error){
+      toast('Error: '+error.message);
+      return;
+    }
+
+    toast('Movimiento registrado correctamente.');
+
+    try{
+      await loadClubData();
+      await adjustItem(id);
+    }catch(err){
+      toast('Movimiento guardado, pero hubo un error al actualizar: '+err.message);
+    }
+  };
+}
+
 function openRecipe(){readOnly()}
 function addRecipe(){readOnly()}
 function deleteRecipe(){readOnly()}
