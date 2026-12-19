@@ -112,25 +112,22 @@ function renderSales(){
     .map(c=>`<option value="${c.id}">${esc(c.name)} · ${money(c.price)}</option>`)
     .join('');
 
-  $('salesRows').innerHTML=db.sales
-    .slice()
-    .reverse()
-    .map(s=>{
-      const details=(s.lines||[])
-        .map(line=>`${esc(line.name||'Producto')} × ${line.qty}`)
-        .join('<br>');
-
-      return `
-        <tr>
-          <td>${esc(String(s.date||'').replace('T',' ').slice(0,16))}</td>
-          <td>${s.type==='physical'?'Física':'Web'}</td>
-          <td>${details||esc(s.name||'Venta')}</td>
-          <td><b>${money(s.total)}</b></td>
-        </tr>
-      `;
-    })
-    .join('')
-    ||'<tr><td colspan="4">Sin ventas registradas.</td></tr>';
+  $('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`
+    <tr>
+      <td>${esc(String(s.date||'').replace('T',' ').slice(0,16))}</td>
+      <td>${s.type==='physical'?'Física':'Web'}</td>
+      <td>
+        ${esc(s.name||'Venta')}
+        <br>
+        <span class="muted">
+          ${(s.lines||[]).map(l=>
+            `${esc(l.name)} × ${l.qty} (${money(l.unitPrice)} c/u)`
+          ).join('<br>')}
+        </span>
+      </td>
+      <td><b>${money(s.total)}</b></td>
+    </tr>
+  `).join('')||'<tr><td colspan="4">Sin ventas registradas.</td></tr>';
 }
 async function changeOrderStatus(id,status){
   const allowed=['Confirmado','Preparando','Listo','Entregado','Cancelado'];
