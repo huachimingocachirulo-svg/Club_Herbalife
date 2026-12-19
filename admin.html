@@ -876,7 +876,54 @@ async function deleteRecipe(id){
 }
 
 function deleteRecipe(){readOnly()}
-function registerSale(){readOnly()}
+async function registerSale(){
+  const productId=v('saleProduct');
+  const quantity=Number(v('saleQty'));
+  const saleType=v('saleType');
+  const paymentMethod=v('salePay');
+  const button=document.querySelector(
+    'button[onclick="registerSale()"]'
+  );
+
+  if(!productId){
+    toast('Selecciona un producto.');
+    return;
+  }
+
+  if(!Number.isInteger(quantity)||quantity<1){
+    toast('Ingresa una cantidad válida.');
+    return;
+  }
+
+  if(button){
+    button.disabled=true;
+    button.textContent='Registrando venta...';
+  }
+
+  try{
+    const {data,error}=await client.rpc('register_club_sale',{
+      p_product_id:productId,
+      p_quantity:quantity,
+      p_sale_type:saleType,
+      p_payment_method:paymentMethod
+    });
+
+    if(error)throw error;
+
+    await loadClubData();
+
+    $('saleQty').value=1;
+    toast('¡Venta registrada y inventario actualizado!');
+
+  }catch(err){
+    toast('Error al registrar venta: '+err.message);
+  }finally{
+    if(button){
+      button.disabled=false;
+      button.textContent='Registrar venta y descontar inventario';
+    }
+  }
+}
 function sampleOrder(){readOnly()}
 function orderStatus(){readOnly()}
 function openCatalog(){readOnly()}
