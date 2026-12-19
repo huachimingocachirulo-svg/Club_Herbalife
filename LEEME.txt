@@ -1,0 +1,21 @@
+CLUB HERBALIFE ORIZABA — ARCHIVOS DEL PROYECTO
+
+Archivos:
+- admin.html: panel administrativo (todavía prototipo local; no registra datos en Supabase).
+- club_herbalife_orizaba.html: página pública (todavía prototipo; no envía pedidos reales).
+- supabase-config.js: archivo para configurar la URL raíz del proyecto y la clave Publishable.
+- supabase_schema.sql: esquema de referencia inicial; tu base actual ya fue creada y tiene 14 tablas.
+
+CONFIGURACIÓN DE SUPABASE
+1. Abre supabase-config.js con Bloc de notas.
+2. Sustituye PEGA_AQUI_LA_URL_DEL_PROYECTO por la URL raíz del proyecto (formato https://TU-PROYECTO.supabase.co; sin /rest/v1/).
+3. Sustituye PEGA_AQUI_LA_CLAVE_PUBLISHABLE por la clave Publishable que ya guardaste.
+4. Guarda el archivo junto a los dos HTML.
+
+SEGURIDAD
+- Usa únicamente la clave Publishable en el navegador.
+- Nunca pongas una clave service_role o secret en archivos HTML o JS.
+- No compartas claves ni contraseñas por el chat.
+
+IMPORTANTE
+La configuración anterior prepara los archivos, pero NO significa que ya estén conectados. El panel y la página pública siguen siendo prototipos locales hasta terminar la integración y probarla. No aceptes pedidos ni registres ventas reales con esta versión.
